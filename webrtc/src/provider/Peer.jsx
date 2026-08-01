@@ -54,7 +54,18 @@ export const PeerProvider = (props) => {
         setRemoteStream(streams[0])
     }, [])
 
- 
+    const onIceCandidate = useCallback((ev) => {
+        if (ev.candidate) {
+            // you need a way to know who the remote peer is at this point —
+            // see note below about lifting remoteEmailId out of Room.jsx
+            window.dispatchEvent(new CustomEvent('ice-candidate', { detail: ev.candidate }));
+        }
+    }, []);
+
+    useEffect(() => {
+        peer.addEventListener('icecandidate', onIceCandidate);
+        return () => peer.removeEventListener('icecandidate', onIceCandidate);
+    }, [peer, onIceCandidate]);
 
     useEffect(() => {
         peer.addEventListener('track', handelTrackEvent);
@@ -62,7 +73,7 @@ export const PeerProvider = (props) => {
         return () => {
             peer.removeEventListener('track', handelTrackEvent);
         };
-    }, [peer,  handelTrackEvent]);
+    }, [peer, handelTrackEvent]);
 
     return (
         <PeerContext.Provider value={{ peer, remoteStream, createOffer, createAnswer, setRemoteAnswer, sendRemoteStream }}>
